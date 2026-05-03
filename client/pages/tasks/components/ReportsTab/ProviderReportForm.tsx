@@ -48,7 +48,14 @@ const ProviderReportForm: React.FC<ProviderReportFormProps> = ({
   const [issueSeverity, setIssueSeverity] = useState<"low" | "medium" | "high" | "critical">("medium");
 
   const handleChecklistToggle = async (itemId: string) => {
-    if (!taskReport) return;
+    if (!taskReport) {
+      toast({
+        title: "Error",
+        description: "Please save the progress report first before updating checklist",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const newCompleted = new Set(completedItems);
     const isCurrentlyCompleted = newCompleted.has(itemId);
@@ -97,7 +104,7 @@ const ProviderReportForm: React.FC<ProviderReportFormProps> = ({
     try {
       if (taskReport) {
         // Update existing report
-        await supabase
+        const { error } = await supabase
           .from("task_reports")
           .update({
             description,
@@ -107,13 +114,15 @@ const ProviderReportForm: React.FC<ProviderReportFormProps> = ({
           })
           .eq("id", taskReport.id);
 
+        if (error) throw error;
+
         toast({
           title: "Success",
           description: "Progress report updated",
         });
       } else {
-        // Create new report
-        await supabase
+        // Create new report if it doesn't exist
+        const { error } = await supabase
           .from("task_reports")
           .insert({
             task_id: task.id,
@@ -123,6 +132,8 @@ const ProviderReportForm: React.FC<ProviderReportFormProps> = ({
             percentage_complete: percentage,
             last_updated_by: currentUser.id,
           });
+
+        if (error) throw error;
 
         toast({
           title: "Success",
@@ -144,7 +155,14 @@ const ProviderReportForm: React.FC<ProviderReportFormProps> = ({
   };
 
   const handleFileSelected = async (files: FileAttachment[]) => {
-    if (!currentUserProfile || !task.id) return;
+    if (!currentUserProfile || !task.id) {
+      toast({
+        title: "Error",
+        description: "Unable to upload evidence at this time",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setUploadingFiles(files);
     setIsSubmitting(true);
